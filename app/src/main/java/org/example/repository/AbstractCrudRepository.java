@@ -89,7 +89,25 @@ public abstract class AbstractCrudRepository<T> {
             throws SQLException {
 
         QueryBuilder<T, UUID> queryBuilder = generateQueryBuilderForDataTable(columns, search, whereClauses);
-        String columnName = columns.get(columnIndex).getName();
+
+        if (columnIndex < 0 || columnIndex >= columns.size()) {
+            throw new SQLException("Invalid column index: " + columnIndex);
+        }
+
+        DataTableRequestDTO.Column column = columns.get(columnIndex);
+        if (!column.isOrderable()) {
+            throw new SQLException("Column is not orderable: " + column.getName());
+        }
+
+        String columnName = column.getName();
+        if (columnName == null || columnName.isEmpty()) {
+            throw new SQLException("Column name cannot be null or empty");
+        }
+
+        if (!dao.getTableInfo().hasColumnName(columnName)) {
+            throw new SQLException("Invalid column name for ORDER BY: " + columnName);
+        }
+
         queryBuilder.orderBy(columnName, "asc".equalsIgnoreCase(orderDir));
         queryBuilder.offset(start).limit(length);
 
